@@ -1,8 +1,8 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { WARNA } from '@/constants/warna';
 
-export default function KartuResep({ resep }) {
+export default function KartuResep({ resep, tersimpan, onTekanPenanda }) {
     const totalWaktu = resep.prepTimeMinutes + resep.cookTimeMinutes;
 
     return (
@@ -13,6 +13,20 @@ export default function KartuResep({ resep }) {
                     style={styles.gambar}
                     resizeMode="cover"
                 />
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={tersimpan ? `Hapus ${resep.name} dari resep tersimpan` : `Simpan ${resep.name}`}
+                    accessibilityState={{ selected: tersimpan }}
+                    onPress={() => onTekanPenanda(resep.id)}
+                    style={styles.tombolPenanda}
+                    hitSlop={8}
+                >
+                    <Ionicons
+                        name={tersimpan ? 'bookmark' : 'bookmark-outline'}
+                        size={20}
+                        color={tersimpan ? WARNA.utama : WARNA.teks}
+                    />
+                </Pressable>
             </View>
 
             <View style={styles.isi}>
@@ -55,6 +69,18 @@ const styles = StyleSheet.create({
         height: 115,
         backgroundColor: WARNA.latarGambar,
         overflow: 'hidden',
+        position: 'relative',
+    },
+    tombolPenanda: {
+        position: 'absolute',
+        top: 8,
+        right: 8,
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        backgroundColor: WARNA.kartu,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     gambar: {
         width: '100%',

@@ -1,14 +1,31 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import KartuResep from '@/components/KartuResep';
 import BannerPromo from '@/components/BannerPromo';
 import { DAFTAR_RESEP } from '@/data/resep';
 import { WARNA } from '@/constants/warna';
 
 export default function Beranda() {
+  const [kataPencarian, setKataPencarian] = useState('');
+  const [resepTersimpan, setResepTersimpan] = useState([]);
   const daftarKategori = [...new Set(DAFTAR_RESEP.map((item) => item.cuisine))];
+  const kata = kataPencarian.trim().toLowerCase();
+  const resepTampil = DAFTAR_RESEP.filter((resep) => (
+    resep.name.toLowerCase().includes(kata)
+    || resep.cuisine.toLowerCase().includes(kata)
+  ));
 
-  return (
-    <ScrollView style={styles.layar} contentContainerStyle={styles.konten}>
+  const ubahPenanda = (id) => {
+    setResepTersimpan((tersimpan) => (
+      tersimpan.includes(id)
+        ? tersimpan.filter((resepId) => resepId !== id)
+        : [...tersimpan, id]
+    ));
+  };
+
+  const header = (
+    <View>
       <Text style={styles.sapaan}>Halo, siap meracik hari ini?</Text>
       <Text style={styles.judul}>Racik</Text>
 
@@ -22,12 +39,45 @@ export default function Beranda() {
         ))}
       </View>
 
-      <View style={styles.grid}>
-        {DAFTAR_RESEP.map((item) => (
-          <KartuResep key={item.id} resep={item} />
-        ))}
+      <View style={styles.wadahPencarian}>
+        <Ionicons name="search" size={20} color={WARNA.teksRedup} />
+        <TextInput
+          accessibilityLabel="Cari resep berdasarkan nama atau asal masakan"
+          style={styles.inputPencarian}
+          placeholder="Cari nama resep atau asal masakan"
+          placeholderTextColor={WARNA.teksRedup}
+          value={kataPencarian}
+          onChangeText={setKataPencarian}
+          returnKeyType="search"
+        />
       </View>
-    </ScrollView>
+      <Text style={styles.jumlahHasil}>{resepTampil.length} resep ditemukan</Text>
+    </View>
+  );
+
+  return (
+    <FlatList
+      style={styles.layar}
+      contentContainerStyle={styles.konten}
+      data={resepTampil}
+      keyExtractor={(item) => String(item.id)}
+      numColumns={2}
+      columnWrapperStyle={styles.barisGrid}
+      ListHeaderComponent={header}
+      ListEmptyComponent={(
+        <View style={styles.kosong}>
+          <Text style={styles.judulKosong}>Resep tidak ditemukan</Text>
+          <Text style={styles.teksKosong}>Coba kata kunci nama atau asal masakan lain.</Text>
+        </View>
+      )}
+      renderItem={({ item }) => (
+        <KartuResep
+          resep={item}
+          tersimpan={resepTersimpan.includes(item.id)}
+          onTekanPenanda={ubahPenanda}
+        />
+      )}
+    />
   );
 }
 
@@ -67,9 +117,44 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: WARNA.utama,
   },
-  grid: {
+  barisGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     justifyContent: 'space-between',
+  },
+  wadahPencarian: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: WARNA.kartu,
+    borderWidth: 1,
+    borderColor: WARNA.garis,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    marginBottom: 8,
+  },
+  inputPencarian: {
+    flex: 1,
+    minHeight: 44,
+    color: WARNA.teks,
+  },
+  jumlahHasil: {
+    fontSize: 13,
+    color: WARNA.teksRedup,
+    marginBottom: 12,
+  },
+  kosong: {
+    alignItems: 'center',
+    paddingVertical: 36,
+    paddingHorizontal: 16,
+  },
+  judulKosong: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: WARNA.teks,
+    marginBottom: 6,
+  },
+  teksKosong: {
+    color: WARNA.teksRedup,
+    textAlign: 'center',
   },
 });
