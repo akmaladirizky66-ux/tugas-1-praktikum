@@ -1,30 +1,45 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import KartuResep from '@/components/KartuResep';
+import { DAFTAR_RESEP } from '@/data/resep';
+import { WARNA } from '@/constants/warna';
 
 export default function Beranda() {
   return (
-    <View style={styles.layar}>
-      <Text style={styles.judul}>Halo👋</Text>
-      <Text style={styles.keterangan}>
-         Selamat datang di aplikasi Racik! Aplikasi ini dirancang untuk membantu Anda dalam meracik berbagai resep!
-      </Text>
-    </View>
+    <ScrollView style={styles.layar} contentContainerStyle={styles.konten}>
+      <Text style={styles.sapaan}>Halo, siap meracik hari ini?</Text>
+      <Text style={styles.judul}>Racik</Text>
+
+      <View style={styles.grid}>
+        {DAFTAR_RESEP.map((item) => (
+          <KartuResep key={item.id} resep={item} />
+        ))}
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   layar: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
+    backgroundColor: WARNA.latar,
+  },
+  konten: {
+    padding: 16,
+  },
+  sapaan: {
+    fontSize: 14,
+    color: WARNA.teksRedup,
+    marginBottom: 2,
   },
   judul: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: 'bold',
-    marginBottom: 8,
+    color: WARNA.teks,
+    marginBottom: 14,
   },
-  keterangan: {
-    fontSize: 16,
-    textAlign: 'center',
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
   },
 });
