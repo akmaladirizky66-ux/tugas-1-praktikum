@@ -1,16 +1,24 @@
 import { useEffect, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import KartuResep from '@/components/KartuResep';
 import LayarStatus from '@/components/LayarStatus';
-import { ambilDetailResep } from '@/lib/api';
+import { ambilDetailResep, ambilResepDenganTag } from '@/lib/api';
 import { WARNA } from '@/constants/warna';
 
 export default function DetailResep() {
   const { id } = useLocalSearchParams();
+  const router = useRouter();
   const [resep, setResep] = useState(null);
   const [sedangMemuat, setSedangMemuat] = useState(true);
   const [pesanGagal, setPesanGagal] = useState('');
   const [percobaanMuat, setPercobaanMuat] = useState(0);
+  const [resepTerkait, setResepTerkait] = useState([]);
+  const [sedangMemuatTerkait, setSedangMemuatTerkait] = useState(false);
+  const [pesanGagalTerkait, setPesanGagalTerkait] = useState('');
+  const [percobaanTerkait, setPercobaanTerkait] = useState(0);
+  const [resepTersimpan, setResepTersimpan] = useState([]);
+  const tagUtama = resep?.tags?.[0];
 
   useEffect(() => {
     let masihAktif = true;
@@ -40,6 +48,50 @@ export default function DetailResep() {
       masihAktif = false;
     };
   }, [id, percobaanMuat]);
+
+  useEffect(() => {
+    if (!tagUtama) {
+      setResepTerkait([]);
+      setPesanGagalTerkait('');
+      setSedangMemuatTerkait(false);
+      return undefined;
+    }
+
+    let masihAktif = true;
+
+    async function muatResepTerkait() {
+      setSedangMemuatTerkait(true);
+      setPesanGagalTerkait('');
+
+      try {
+        const data = await ambilResepDenganTag(tagUtama);
+        if (masihAktif) {
+          setResepTerkait(data.filter((item) => item.id !== resep.id));
+        }
+      } catch (error) {
+        if (masihAktif) {
+          setPesanGagalTerkait(error.message || 'Resep terkait gagal dimuat.');
+        }
+      } finally {
+        if (masihAktif) {
+          setSedangMemuatTerkait(false);
+        }
+      }
+    }
+
+    muatResepTerkait();
+    return () => {
+      masihAktif = false;
+    };
+  }, [tagUtama, resep?.id, percobaanTerkait]);
+
+  const ubahPenandaTerkait = (idResep) => {
+    setResepTersimpan((tersimpan) => (
+      tersimpan.includes(idResep)
+        ? tersimpan.filter((resepId) => resepId !== idResep)
+        : [...tersimpan, idResep]
+    ));
+  };
 
   if (sedangMemuat) {
     return (
@@ -108,6 +160,41 @@ export default function DetailResep() {
             </View>
           ))}
         </View>
+
+        {tagUtama ? (
+          <View style={styles.bagian}>
+            <Text style={styles.judulBagian}>Resep lainnya dengan tag {tagUtama}</Text>
+            {sedangMemuatTerkait ? (
+              <ActivityIndicator color={WARNA.utama} />
+            ) : null}
+            {pesanGagalTerkait ? (
+              <View style={styles.gagalTerkait}>
+                <Text style={styles.teksGagalTerkait}>{pesanGagalTerkait}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setPercobaanTerkait((percobaan) => percobaan + 1)}
+                  style={styles.tombolCobaLagi}
+                >
+                  <Text style={styles.teksTombolCobaLagi}>Coba Lagi</Text>
+                </Pressable>
+              </View>
+            ) : null}
+            {!sedangMemuatTerkait && !pesanGagalTerkait && resepTerkait.length === 0 ? (
+              <Text style={styles.teksKosongTerkait}>Belum ada resep lain dengan tag ini.</Text>
+            ) : null}
+            <View style={styles.gridResepTerkait}>
+              {resepTerkait.map((item) => (
+                <KartuResep
+                  key={item.id}
+                  resep={item}
+                  tersimpan={resepTersimpan.includes(item.id)}
+                  onTekanPenanda={ubahPenandaTerkait}
+                  onTekanKartu={() => router.push(`/${item.id}`)}
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
       </ScrollView>
     </>
   );
@@ -163,6 +250,34 @@ const styles = StyleSheet.create({
   },
   bagian: {
     marginTop: 22,
+  },
+  gridResepTerkait: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginTop: 12,
+  },
+  gagalTerkait: {
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  teksGagalTerkait: {
+    color: WARNA.teksRedup,
+    textAlign: 'center',
+  },
+  tombolCobaLagi: {
+    marginTop: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: WARNA.utama,
+  },
+  teksTombolCobaLagi: {
+    color: WARNA.kartu,
+    fontWeight: 'bold',
+  },
+  teksKosongTerkait: {
+    color: WARNA.teksRedup,
   },
   judulBagian: {
     marginBottom: 10,

@@ -34,3 +34,19 @@ export async function ambilDetailResep(id) {
 
   return resep;
 }
+
+export async function ambilResepDenganTag(tag) {
+  const tagResep = String(tag || '').trim();
+  if (!tagResep) {
+    throw new Error('Tag resep tidak valid.');
+  }
+
+  const response = await fetch(`${API_RESEP}/tag/${encodeURIComponent(tagResep)}`);
+  const data = await bacaRespons(response, `mengambil resep dengan tag ${tagResep}`);
+
+  if (!Array.isArray(data.recipes)) {
+    throw new Error('Format resep berdasarkan tag dari server tidak sesuai.');
+  }
+
+  return data.recipes;
+}
