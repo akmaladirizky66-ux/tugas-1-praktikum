@@ -1,20 +1,77 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import KartuResep from '@/components/KartuResep';
 import BannerPromo from '@/components/BannerPromo';
-import { DAFTAR_RESEP } from '@/data/resep';
+import LayarStatus from '@/components/LayarStatus';
+import { ambilDaftarResep } from '@/lib/api';
 import { WARNA } from '@/constants/warna';
 
 export default function Beranda() {
+  const router = useRouter();
+  const [daftarResep, setDaftarResep] = useState([]);
+  const [sedangMemuat, setSedangMemuat] = useState(true);
+  const [pesanGagal, setPesanGagal] = useState('');
+  const [percobaanMuat, setPercobaanMuat] = useState(0);
   const [kataPencarian, setKataPencarian] = useState('');
   const [resepTersimpan, setResepTersimpan] = useState([]);
-  const daftarKategori = [...new Set(DAFTAR_RESEP.map((item) => item.cuisine))];
+
+  useEffect(() => {
+    let masihAktif = true;
+
+    async function muatResep() {
+      setSedangMemuat(true);
+      setPesanGagal('');
+
+      try {
+        const resep = await ambilDaftarResep();
+        if (masihAktif) {
+          setDaftarResep(resep);
+        }
+      } catch (error) {
+        if (masihAktif) {
+          setPesanGagal(error.message || 'Terjadi kesalahan saat memuat resep.');
+        }
+      } finally {
+        if (masihAktif) {
+          setSedangMemuat(false);
+        }
+      }
+    }
+
+    muatResep();
+    return () => {
+      masihAktif = false;
+    };
+  }, [percobaanMuat]);
+
+  const daftarKategori = [...new Set(daftarResep.map((item) => item.cuisine))];
   const kata = kataPencarian.trim().toLowerCase();
-  const resepTampil = DAFTAR_RESEP.filter((resep) => (
+  const resepTampil = daftarResep.filter((resep) => (
     resep.name.toLowerCase().includes(kata)
     || resep.cuisine.toLowerCase().includes(kata)
   ));
+
+  if (sedangMemuat) {
+    return (
+      <LayarStatus
+        memuat
+        judul="Memuat resep"
+        deskripsi="Mohon tunggu, kami sedang mengambil data resep."
+      />
+    );
+  }
+
+  if (pesanGagal) {
+    return (
+      <LayarStatus
+        judul="Resep gagal dimuat"
+        deskripsi={pesanGagal}
+        onCobaLagi={() => setPercobaanMuat((percobaan) => percobaan + 1)}
+      />
+    );
+  }
 
   const ubahPenanda = (id) => {
     setResepTersimpan((tersimpan) => (
@@ -75,6 +132,7 @@ export default function Beranda() {
           resep={item}
           tersimpan={resepTersimpan.includes(item.id)}
           onTekanPenanda={ubahPenanda}
+          onTekanKartu={() => router.push(`/${item.id}`)}
         />
       )}
     />
